@@ -51,13 +51,19 @@ def building_summary(pred):
 
 
 def daily_peaks(pred):
-    """Portfolio-level daily peak: the hour with the highest summed consumption."""
-    hourly = pred.groupby("timestamp")[["actual", "predicted"]].sum()
-    hourly["date"] = hourly.index.normalize()
-    idx = hourly.groupby("date")["actual"].idxmax()
-    peaks = hourly.loc[idx].reset_index().rename(columns={"timestamp": "peak_time"})
+    """Daily peak per site: the hour with the highest summed consumption of the site's
+    buildings. Sites sit in different time zones, so summing across sites would mix
+    local clock hours; peaks are therefore computed per site (in the site's local time)."""
+    if "site_id" not in pred.columns:
+        pred = pred.assign(site_id=0)
+    hourly = (pred.groupby(["site_id", "timestamp"])[["actual", "predicted"]].sum()
+                  .reset_index())
+    hourly["date"] = hourly["timestamp"].dt.normalize()
+    idx = hourly.groupby(["site_id", "date"])["actual"].idxmax()
+    peaks = hourly.loc[idx].rename(columns={"timestamp": "peak_time"})
     peaks["peak_hour"] = peaks["peak_time"].dt.hour
-    return peaks[["date", "peak_time", "peak_hour", "actual", "predicted"]]
+    return (peaks[["site_id", "date", "peak_time", "peak_hour", "actual", "predicted"]]
+            .sort_values(["site_id", "date"]).reset_index(drop=True))
 
 
 def run_analytics(predictions, out_dir=config.OUT_DIR, lag_model=config.USE_LAGS):

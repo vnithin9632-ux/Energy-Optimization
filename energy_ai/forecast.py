@@ -38,6 +38,45 @@ def regression_metrics(y_true, y_pred):
     }
 
 
+def per_building_metrics(ev, series):
+    """Scale-free accuracy per (building, meter).
+
+    Pooled MAE/RMSE in kWh are dominated by a handful of large buildings, so also
+    report NMAE and CV(RMSE) (both as % of the building's mean reading) per building.
+    `series` maps a label to the column holding that method's predictions.
+    Returns (per-building table, summary dict).
+    """
+    keys = ["building_id", "meter"]
+    d = ev[keys + ["actual"]].copy()
+    for label, col in series.items():
+        p = ev[col].clip(lower=0)
+        d[f"{label}__ae"] = (ev["actual"] - p).abs()
+        d[f"{label}__se"] = (ev["actual"] - p) ** 2
+    agg = d.groupby(keys).mean().reset_index()
+
+    mean_actual = agg["actual"].where(agg["actual"] > 0)
+    table = agg[keys].copy()
+    table["mean_actual"] = agg["actual"]
+    summary = {}
+    for label in series:
+        mae = agg[f"{label}__ae"]
+        rmse = np.sqrt(agg[f"{label}__se"])
+        table[f"{label}_MAE"] = mae
+        table[f"{label}_NMAE_%"] = 100 * mae / mean_actual
+        table[f"{label}_CVRMSE_%"] = 100 * rmse / mean_actual
+        summary[label] = {
+            "median_NMAE_%": float(table[f"{label}_NMAE_%"].median()),
+            "median_CVRMSE_%": float(table[f"{label}_CVRMSE_%"].median()),
+        }
+    baselines = [s for s in series if s != "model"]
+    if baselines and "model" in series:
+        best = table[[f"{b}_MAE" for b in baselines]].min(axis=1)
+        summary["share_buildings_model_beats_best_baseline_%"] = float(
+            100 * (table["model_MAE"] < best).mean())
+    summary["n_buildings"] = int(len(table))
+    return table, summary
+
+
 def _hour_of_week(df):
     return (df["dayofweek"].astype("int16") * 24 + df["hour"].astype("int16"))
 
@@ -101,6 +140,11 @@ def run_forecast(df, use_lags=config.USE_LAGS, test_fraction=config.TEST_FRACTIO
     metrics["mae_improvement_vs_best_baseline_%"] = float(
         100 * (best_base - metrics["model"]["MAE"]) / best_base)
 
+    per_building, pb_summary = per_building_metrics(
+        ev, {"model": "predicted", **{b: b for b in baselines}})
+    metrics["per_building"] = pb_summary
+    per_building.to_csv(out_dir / "per_building_metrics.csv", index=False)
+
     # permutation importance on a sample (answers "which features matter?")
     sample = ev.sample(min(20000, len(ev)), random_state=config.RANDOM_SEED)
     imp = permutation_importance(
@@ -119,6 +163,8 @@ def run_forecast(df, use_lags=config.USE_LAGS, test_fraction=config.TEST_FRACTIO
     (out_dir / "metrics.json").write_text(json.dumps(metrics, indent=2))
     importance.to_csv(out_dir / "feature_importance.csv", index=False)
     predictions.to_parquet(out_dir / "predictions.parquet", index=False)
-    log.info("Model MAE %.3f | best baseline MAE %.3f | improvement %.1f%%",
-             metrics["model"]["MAE"], best_base, metrics["mae_improvement_vs_best_baseline_%"])
+    log.info("Model MAE %.3f | best baseline MAE %.3f | improvement %.1f%% | "
+             "median per-building CV(RMSE) %.1f%%",
+             metrics["model"]["MAE"], best_base, metrics["mae_improvement_vs_best_baseline_%"],
+             pb_summary["model"]["median_CVRMSE_%"])
     return predictions, metrics
