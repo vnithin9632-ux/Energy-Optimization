@@ -1,0 +1,37 @@
+{
+  "settings": {
+    "flex": 0.2,
+    "solar_share": 0.0,
+    "battery_hours": 0.0,
+    "battery_power_frac": 0.25,
+    "battery_eff": 0.95,
+    "demand_charge": 0.5,
+    "peak_cap_kw": null
+  },
+  "tariff": {
+    "offpeak": 0.2,
+    "peak": 0.5,
+    "peak_hours": [
+      16,
+      21
+    ],
+    "weekend_peak": false
+  },
+  "n_days": 7129,
+  "n_days_skipped_incomplete": 182,
+  "n_days_infeasible": 0,
+  "planned": {
+    "cost_before": 7273948.915142449,
+    "cost_after": 6954973.551375307,
+    "saving_%": 4.385174648437778
+  },
+  "realized": {
+    "cost_before": 7481899.476930716,
+    "cost_after": 7222439.876367604,
+    "saving_%": 3.4678306139118202,
+    "median_daily_saving_%": 4.104903524518077,
+    "days_worse_than_baseline_%": 14.434001963809791
+  },
+  "peak_reduction_%": 0.22249769815521456,
+  "shifted_share_%": 5.078942195408829
+}

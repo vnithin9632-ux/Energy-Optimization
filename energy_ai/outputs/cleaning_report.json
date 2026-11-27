@@ -4,13 +4,13 @@
   "excluded_pair_rows_removed": 0,
   "zero_streak_rows_removed": 18879,
   "weather_missing_before": {
-    "air_temperature": 0.003665365367493027,
-    "cloud_coverage": 0.4511776639436214,
-    "dew_temperature": 0.0038613868401102445,
-    "precip_depth_1_hr": 0.2585405138596628,
-    "sea_level_pressure": 0.08030385689960158,
-    "wind_direction": 0.059217378366314535,
-    "wind_speed": 0.005366973452079835
+    "air_temperature": 0.004202653138823352,
+    "cloud_coverage": 0.45143627058520674,
+    "dew_temperature": 0.004398674611440569,
+    "precip_depth_1_hr": 0.25897152492897174,
+    "sea_level_pressure": 0.08080689995583612,
+    "wind_direction": 0.05971569801357035,
+    "wind_speed": 0.005905442075654841
   },
   "weather_missing_after": {
     "air_temperature": 0.0,
